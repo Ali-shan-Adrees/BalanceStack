@@ -2,17 +2,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import AIConversation, AIMessage
-from .services import GrokService, DeepSeekService
+from .services import get_ai_response
 from django.utils import timezone
 from core.utils import log_activity
 import json
-
-def get_ai_service():
-    from django.conf import settings
-    service = getattr(settings, 'AI_SERVICE', 'deepseek')
-    if service == 'grok':
-        return GrokService
-    return DeepSeekService
 
 @login_required
 def ai_chat(request, conversation_id=None):
@@ -49,11 +42,10 @@ def ai_chat(request, conversation_id=None):
             ]
             
             # Get AI response
-            ai_service = get_ai_service()
-            response = ai_service.get_ai_response(api_messages)
+            response = get_ai_response(api_messages)
             
             if "error" in response:
-                messages.error(request, response["error"])
+                messages.error(request, f"AI Error: {response['error']}")
             else:
                 # Check if AI wants to create a record
                 if "action" in response:
@@ -63,7 +55,7 @@ def ai_chat(request, conversation_id=None):
                         if created:
                             messages.success(request, f"✓ {action_data.get('message', created)}")
                         else:
-                            messages.warning(request, "Record creation failed. Please try again.")
+                            messages.warning(request, "AI suggested creating a record, but it failed. Please try manually.")
                 
                 # Save assistant message
                 AIMessage.objects.create(
@@ -122,6 +114,32 @@ def new_chat(request):
 
 from django.http import JsonResponse
 import json
+from django.conf import settings
+
+@login_required
+def ai_health_check(request):
+    """Health check endpoint for AI providers"""
+    try:
+        from .providers import get_provider_manager
+        manager = get_provider_manager()
+        health = manager.health_check()
+        
+        return JsonResponse({
+            "status": "ok",
+            "providers": health,
+            "active_provider": manager.active_provider,
+            "config": {
+                "grok_configured": bool(getattr(settings, 'GROK_API_KEY', None)),
+                "deepseek_configured": bool(getattr(settings, 'DEEPSEEK_API_KEY', None)),
+                "preferred_service": getattr(settings, 'AI_SERVICE', 'deepseek'),
+                "model": getattr(settings, 'NEBULA_MODEL', 'grok-2')
+            }
+        })
+    except Exception as e:
+        return JsonResponse({
+            "status": "error",
+            "message": str(e)
+        }, status=500)
 
 @login_required
 def ai_popup_chat(request):
@@ -130,6 +148,9 @@ def ai_popup_chat(request):
             data = json.loads(request.body)
             user_prompt = data.get('prompt', '').strip()
             conversation_id = data.get('conversation_id')
+            
+            if not user_prompt:
+                return JsonResponse({"status": "error", "message": "Empty prompt"})
             
             current_conversation = None
             if conversation_id:
@@ -153,11 +174,15 @@ def ai_popup_chat(request):
             api_messages = [{"role": m.role, "content": m.content} for m in msg_history]
             
             # Get response
-            ai_service = get_ai_service()
-            response = ai_service.get_ai_response(api_messages)
+            from .services import get_ai_response
+            response = get_ai_response(api_messages)
             
             if "error" in response:
-                return JsonResponse({"status": "error", "message": response["error"]})
+                return JsonResponse({
+                    "status": "error", 
+                    "message": response["error"],
+                    "provider": response.get("provider", "none")
+                })
             
             # Save assistant message
             assistant_msg = AIMessage.objects.create(
@@ -185,11 +210,14 @@ def ai_popup_chat(request):
                 "status": "success",
                 "content": assistant_msg.content,
                 "conversation_id": current_conversation.id,
-                "record_created": record_created
+                "record_created": record_created,
+                "provider": response.get("provider", "unknown")
             })
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": "Invalid JSON in request"})
         except Exception as e:
             return JsonResponse({"status": "error", "message": str(e)})
-    return JsonResponse({"status": "error", "message": "Invalid request"})
+    return JsonResponse({"status": "error", "message": "Invalid request method"})
 
 def create_erp_record(user, action_data):
     """Create ERP records based on AI action data"""

@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -82,7 +83,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'balancestock.wsgi.application'
 
-# Database - Neon PostgreSQL
+# Database - Neon PostgreSQL (REQUIRED - No SQLite fallback)
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -95,25 +96,20 @@ if DATABASE_URL:
         'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600)
     }
 else:
-    # Fallback to SQLite for local development
+    # Use individual variables
     DB_HOST = os.getenv('DB_HOST')
     DB_PORT = os.getenv('DB_PORT', '5432')
     DB_NAME = os.getenv('DB_NAME')
     DB_USER = os.getenv('DB_USER')
     DB_PASSWORD = os.getenv('DB_PASSWORD')
     
-    if DB_HOST and DB_NAME and DB_USER:
-        conn_str = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?sslmode=require"
-        DATABASES = {
-            'default': dj_database_url.parse(conn_str, conn_max_age=600)
-        }
-    else:
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
+    if not all([DB_HOST, DB_NAME, DB_USER]):
+        raise ImproperlyConfigured("PostgreSQL database configuration is required. Set DATABASE_URL or individual DB_* variables.")
+    
+    conn_str = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?sslmode=require"
+    DATABASES = {
+        'default': dj_database_url.parse(conn_str, conn_max_age=600)
+    }
 
 
 # Password validation
@@ -176,9 +172,37 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Logging Configuration
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+        'file': {
+            'class': 'logging.FileHandler',
+            'filename': BASE_DIR / 'debug.log',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+    'loggers': {
+        'ai_engine': {
+            'handlers': ['console', 'file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+    },
+}
+
 # AI Engine Settings
-NEBULA_MODEL = 'grok-beta'
+NEBULA_MODEL = os.getenv('NEBULA_MODEL', 'grok-2')
 GROK_API_KEY = os.getenv('GROK_API_KEY')
 DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY')
-NEBULA_BOT_NAME = "Nebula"
+NEBULA_BOT_NAME = os.getenv('NEBULA_BOT_NAME', 'Nebula')
 AI_SERVICE = os.getenv('AI_SERVICE', 'deepseek')  # 'deepseek' or 'grok'
+AI_TIMEOUT = int(os.getenv('AI_TIMEOUT', '30'))
+AI_MAX_RETRIES = int(os.getenv('AI_MAX_RETRIES', '2'))

@@ -9,4 +9,5 @@ urlpatterns = [
     path('chat/new/', views.new_chat, name='new_chat'),
     path('insights/', views.ai_insights, name='ai_insights'),
     path('popup-chat/', views.ai_popup_chat, name='ai_popup_chat'),
+    path('health/', views.ai_health_check, name='ai_health'),
 ]

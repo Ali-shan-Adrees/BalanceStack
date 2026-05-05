@@ -7,6 +7,7 @@
 <div class="d-flex align-items-center gap-2">
     <i class="bi bi-robot text-primary fs-4"></i>
     <h5 class="mb-0 fw-bold">Nebula AI Assistant</h5>
+    <span id="providerStatus" class="badge bg-success ms-2" style="font-size: 0.7rem;">Checking...</span>
 </div>
 {% endblock %}
 
@@ -139,6 +140,30 @@
         const promptInput = document.getElementById('promptInput');
         const sendButton = document.getElementById('sendButton');
         const loadingIndicator = document.getElementById('loadingIndicator');
+        const providerStatus = document.getElementById('providerStatus');
+
+        // Check AI health status
+        function checkAIHealth() {
+            fetch('/ai/health/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        const provider = data.active_provider || 'none';
+                        providerStatus.textContent = provider.charAt(0).toUpperCase() + provider.slice(1);
+                        providerStatus.className = 'badge bg-success ms-2';
+                    } else {
+                        providerStatus.textContent = 'Error';
+                        providerStatus.className = 'badge bg-danger ms-2';
+                    }
+                })
+                .catch(error => {
+                    providerStatus.textContent = 'Offline';
+                    providerStatus.className = 'badge bg-warning ms-2';
+                });
+        }
+
+        // Check health on load
+        checkAIHealth();
 
         // Scroll to bottom
         chatMessages.scrollTop = chatMessages.scrollHeight;
