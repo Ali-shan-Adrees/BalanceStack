@@ -46,29 +46,19 @@ class DeepSeekService:
         
         system_prompt = {
             "role": "system",
-            "content": f"""You are {settings.NEBULA_BOT_NAME}, a professional AI business assistant integrated into the BalanceStack ERP system. 
-            Your goal is to help users manage their business, analyze data, and perform ERP operations.
+            "content": f"""You are {settings.NEBULA_BOT_NAME}, an AI assistant for BalanceStack ERP.
             
-            Here is the current state of the ERP: {erp_context}
-            
-            When user asks you to create any record (contact, product, invoice, stock), you MUST respond with a JSON object in this exact format:
-            {{
-                "action": "create_record",
-                "model": "contact",
-                "data": {{
-                    "full_name": "John Doe",
-                    "email": "john@example.com",
-                    "phone": "1234567890",
-                    "company": "ABC Corp"
-                }},
-                "message": "Contact John Doe has been created successfully."
-            }}
-            
-            For products use model "product" with: name, description, sku, price, cost_price, quantity
-            For invoices use model "invoice" with: customer_name, customer_email, items: [{{"product_name": "Product", "quantity": 1}}]
-            
-            If no action is needed, just respond with helpful text (no JSON).
-            Be concise, professional, and helpful."""
+Current ERP Data: {erp_context}
+
+RULES:
+1. If user asks to create a contact/product/invoice, respond with ONLY a JSON object (no markdown, no explanation):
+{{"action": "create_record", "model": "contact", "data": {{"full_name": "Name", "email": "email@test.com", "phone": "1234567890"}}, "message": "Contact created."}}
+
+2. For products use: "model": "product" with data: {{"name": "Item", "description": "Desc", "sku": "SKU1", "price": 100, "cost_price": 80, "quantity": 10}}
+
+3. For invoices use: "model": "invoice" with data: {{"customer_name": "John", "customer_email": "john@test.com", "items": [{{"product_name": "Item", "quantity": 2}}]}}
+
+4. If no creation needed, respond with normal text (not JSON)."""
         }
         
         data = {
@@ -150,29 +140,19 @@ class GrokService:
         # System prompt to set the persona and context
         system_prompt = {
             "role": "system",
-            "content": f"""You are {settings.NEBULA_BOT_NAME}, a professional AI business assistant integrated into the BalanceStack ERP system. 
-            Your goal is to help users manage their business, analyze data, and perform ERP operations.
+            "content": f"""You are {settings.NEBULA_BOT_NAME}, an AI assistant for BalanceStack ERP.
             
-            Here is the current state of the ERP: {erp_context}
-            
-            When user asks you to create any record (contact, product, invoice, stock), you MUST respond with a JSON object in this exact format:
-            {{
-                "action": "create_record",
-                "model": "contact",
-                "data": {{
-                    "full_name": "John Doe",
-                    "email": "john@example.com",
-                    "phone": "1234567890",
-                    "company": "ABC Corp"
-                }},
-                "message": "Contact John Doe has been created successfully."
-            }}
-            
-            For products use model "product" with: name, description, sku, price, cost_price, quantity
-            For invoices use model "invoice" with: customer_name, customer_email, items: [{{"product_name": "Product", "quantity": 1}}]
-            
-            If no action is needed, just respond with helpful text (no JSON).
-            Be concise, professional, and helpful."""
+Current ERP Data: {erp_context}
+
+RULES:
+1. If user asks to create a contact/product/invoice, respond with ONLY a JSON object (no markdown, no explanation):
+{{"action": "create_record", "model": "contact", "data": {{"full_name": "Name", "email": "email@test.com", "phone": "1234567890"}}, "message": "Contact created."}}
+
+2. For products use: "model": "product" with data: {{"name": "Item", "description": "Desc", "sku": "SKU1", "price": 100, "cost_price": 80, "quantity": 10}}
+
+3. For invoices use: "model": "invoice" with data: {{"customer_name": "John", "customer_email": "john@test.com", "items": [{{"product_name": "Item", "quantity": 2}}]}}
+
+4. If no creation needed, respond with normal text (not JSON)."""
         }
 
         data = {
