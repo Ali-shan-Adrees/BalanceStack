@@ -51,22 +51,23 @@ class DeepSeekService:
             
             Here is the current state of the ERP: {erp_context}
             
-            You can help create ERP records. When user asks to create something, respond with a JSON object in this format:
+            When user asks you to create any record (contact, product, invoice, stock), you MUST respond with a JSON object in this exact format:
             {{
                 "action": "create_record",
-                "model": "contact|product|invoice|stock",
+                "model": "contact",
                 "data": {{
-                    "field1": "value1",
-                    "field2": "value2"
+                    "full_name": "John Doe",
+                    "email": "john@example.com",
+                    "phone": "1234567890",
+                    "company": "ABC Corp"
                 }},
-                "message": "Human readable confirmation message"
+                "message": "Contact John Doe has been created successfully."
             }}
             
-            For contacts: provide full_name, email, phone, company (optional)
-            For products: provide name, description, sku, price, cost_price, quantity
-            For invoices: provide customer name/email, items with product name and quantity
+            For products use model "product" with: name, description, sku, price, cost_price, quantity
+            For invoices use model "invoice" with: customer_name, customer_email, items: [{{"product_name": "Product", "quantity": 1}}]
             
-            If no action needed, just respond normally with helpful text.
+            If no action is needed, just respond with helpful text (no JSON).
             Be concise, professional, and helpful."""
         }
         
@@ -87,13 +88,12 @@ class DeepSeekService:
             
             # Try to parse if it contains JSON action
             try:
-                # Check if response contains JSON
                 json_match = re.search(r'\{[\s\S]*\}', content)
                 if json_match:
                     parsed = json.loads(json_match.group())
                     if parsed.get('action') == 'create_record':
                         return {"content": content, "action": parsed}
-            except:
+            except Exception as e:
                 pass
             
             return {"content": content}
@@ -150,10 +150,29 @@ class GrokService:
         # System prompt to set the persona and context
         system_prompt = {
             "role": "system",
-            "content": f"You are {settings.NEBULA_BOT_NAME}, a professional AI business assistant integrated into the BalanceStack ERP system. "
-                       f"Your goal is to help users manage their business, analyze data, and provide insights. "
-                       f"Here is the current state of the ERP: {erp_context} "
-                       f"Use this data to answer questions. Be concise, professional, and helpful."
+            "content": f"""You are {settings.NEBULA_BOT_NAME}, a professional AI business assistant integrated into the BalanceStack ERP system. 
+            Your goal is to help users manage their business, analyze data, and perform ERP operations.
+            
+            Here is the current state of the ERP: {erp_context}
+            
+            When user asks you to create any record (contact, product, invoice, stock), you MUST respond with a JSON object in this exact format:
+            {{
+                "action": "create_record",
+                "model": "contact",
+                "data": {{
+                    "full_name": "John Doe",
+                    "email": "john@example.com",
+                    "phone": "1234567890",
+                    "company": "ABC Corp"
+                }},
+                "message": "Contact John Doe has been created successfully."
+            }}
+            
+            For products use model "product" with: name, description, sku, price, cost_price, quantity
+            For invoices use model "invoice" with: customer_name, customer_email, items: [{{"product_name": "Product", "quantity": 1}}]
+            
+            If no action is needed, just respond with helpful text (no JSON).
+            Be concise, professional, and helpful."""
         }
 
         data = {
@@ -173,7 +192,19 @@ class GrokService:
                 return {"error": f"API Error {response.status_code}: {error_body}"}
             
             result = response.json()
-            return {"content": result['choices'][0]['message']['content']}
+            content = result['choices'][0]['message']['content']
+            
+            # Try to parse if it contains JSON action
+            try:
+                json_match = re.search(r'\{[\s\S]*\}', content)
+                if json_match:
+                    parsed = json.loads(json_match.group())
+                    if parsed.get('action') == 'create_record':
+                        return {"content": content, "action": parsed}
+            except Exception as e:
+                pass
+            
+            return {"content": content}
         except requests.exceptions.RequestException as e:
             return {"error": f"API Request failed: {str(e)}"}
         except (KeyError, IndexError):

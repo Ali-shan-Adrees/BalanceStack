@@ -56,10 +56,14 @@ def ai_chat(request, conversation_id=None):
                 messages.error(request, response["error"])
             else:
                 # Check if AI wants to create a record
-                if "action" in response and response["action"].get("action") == "create_record":
-                    created = create_erp_record(request.user, response["action"])
-                    if created:
-                        messages.success(request, f"Record created: {response['action'].get('message', '')}")
+                if "action" in response:
+                    action_data = response["action"]
+                    if action_data.get("action") == "create_record":
+                        created = create_erp_record(request.user, action_data)
+                        if created:
+                            messages.success(request, f"✓ {action_data.get('message', created)}")
+                        else:
+                            messages.warning(request, "Record creation failed. Please try again.")
                 
                 # Save assistant message
                 AIMessage.objects.create(
@@ -122,61 +126,69 @@ import json
 @login_required
 def ai_popup_chat(request):
     if request.method == "POST":
-        data = json.loads(request.body)
-        user_prompt = data.get('prompt', '').strip()
-        conversation_id = data.get('conversation_id')
-        
-        current_conversation = None
-        if conversation_id:
-            current_conversation = AIConversation.objects.filter(id=conversation_id, user=request.user).first()
-        
-        if not current_conversation:
-            current_conversation = AIConversation.objects.create(
-                user=request.user,
-                title=user_prompt[:50] + "..." if len(user_prompt) > 50 else user_prompt
+        try:
+            data = json.loads(request.body)
+            user_prompt = data.get('prompt', '').strip()
+            conversation_id = data.get('conversation_id')
+            
+            current_conversation = None
+            if conversation_id:
+                current_conversation = AIConversation.objects.filter(id=conversation_id, user=request.user).first()
+            
+            if not current_conversation:
+                current_conversation = AIConversation.objects.create(
+                    user=request.user,
+                    title=user_prompt[:50] + "..." if len(user_prompt) > 50 else user_prompt
+                )
+            
+            # Save user message
+            AIMessage.objects.create(
+                conversation=current_conversation,
+                role='user',
+                content=user_prompt
             )
-        
-        # Save user message
-        AIMessage.objects.create(
-            conversation=current_conversation,
-            role='user',
-            content=user_prompt
-        )
-        
-        # Prepare messages
-        msg_history = current_conversation.messages.all().order_by('created_at')
-        api_messages = [{"role": m.role, "content": m.content} for m in msg_history]
-        
-        # Get response
-        ai_service = get_ai_service()
-        response = ai_service.get_ai_response(api_messages)
-        
-        if "error" in response:
-            return JsonResponse({"status": "error", "message": response["error"]})
-        
-        # Check if AI wants to create a record
-        created_record = None
-        if "action" in response and response.get("action", {}).get("action") == "create_record":
-            created_record = create_erp_record(request.user, response["action"])
-        
-        # Save assistant message
-        assistant_msg = AIMessage.objects.create(
-            conversation=current_conversation,
-            role='assistant',
-            content=response["content"]
-        )
-        current_conversation.updated_at = timezone.now()
-        current_conversation.save()
-        
-        # Log Activity
-        log_activity(request.user, 'ai', "AI Popup Interaction", f"Prompt: {user_prompt[:50]}...")
-        
-        return JsonResponse({
-            "status": "success",
-            "content": assistant_msg.content,
-            "conversation_id": current_conversation.id,
-            "record_created": created_record
-        })
+            
+            # Prepare messages
+            msg_history = current_conversation.messages.all().order_by('created_at')
+            api_messages = [{"role": m.role, "content": m.content} for m in msg_history]
+            
+            # Get response
+            ai_service = get_ai_service()
+            response = ai_service.get_ai_response(api_messages)
+            
+            if "error" in response:
+                return JsonResponse({"status": "error", "message": response["error"]})
+            
+            # Save assistant message
+            assistant_msg = AIMessage.objects.create(
+                conversation=current_conversation,
+                role='assistant',
+                content=response["content"]
+            )
+            current_conversation.updated_at = timezone.now()
+            current_conversation.save()
+            
+            # Check if AI wants to create a record
+            record_created = None
+            if "action" in response:
+                action_data = response["action"]
+                if action_data.get("action") == "create_record":
+                    record_created = create_erp_record(request.user, action_data)
+                    if record_created:
+                        # Log Activity
+                        log_activity(request.user, 'ai', "AI Created Record", f"Created: {record_created}")
+            
+            # Log Activity
+            log_activity(request.user, 'ai', "AI Popup Interaction", f"Prompt: {user_prompt[:50]}...")
+            
+            return JsonResponse({
+                "status": "success",
+                "content": assistant_msg.content,
+                "conversation_id": current_conversation.id,
+                "record_created": record_created
+            })
+        except Exception as e:
+            return JsonResponse({"status": "error", "message": str(e)})
     return JsonResponse({"status": "error", "message": "Invalid request"})
 
 def create_erp_record(user, action_data):
