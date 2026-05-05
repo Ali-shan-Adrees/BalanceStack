@@ -179,4 +179,6 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # AI Engine Settings
 NEBULA_MODEL = 'grok-beta'
 GROK_API_KEY = os.getenv('GROK_API_KEY')
+DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY')
 NEBULA_BOT_NAME = "Nebula"
+AI_SERVICE = os.getenv('AI_SERVICE', 'deepseek')  # 'deepseek' or 'grok'

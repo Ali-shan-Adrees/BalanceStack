@@ -2,6 +2,105 @@ import requests
 import json
 from django.conf import settings
 from dashboard.services import get_dashboard_overview
+import re
+
+class DeepSeekService:
+    API_URL = "https://api.deepseek.com/chat/completions"
+    
+    @staticmethod
+    def get_erp_context():
+        """Fetches real-time ERP metrics to provide context to the AI."""
+        try:
+            overview = get_dashboard_overview()
+            counts = overview.get('counts', {})
+            kpis = overview.get('kpis', {})
+            
+            context = f"""
+            CURRENT ERP DATA SUMMARY:
+            - Total Customers: {counts.get('customers', 0)}
+            - Total Products: {counts.get('products', 0)}
+            - Total Revenue: ${counts.get('revenue', 0):,.2f}
+            - Pending Invoices: {counts.get('pending_invoices', 0)}
+            - Low Stock Items: {counts.get('low_stock', 0)}
+            - Collection Rate: {kpis.get('collection_rate', 0)}%
+            - Total Receivables: ${kpis.get('total_receivables', 0):,.2f}
+            - Overdue Invoices: {kpis.get('overdue_invoices', 0)}
+            """
+            return context
+        except Exception as e:
+            return "Unable to fetch real-time ERP data at the moment."
+    
+    @staticmethod
+    def get_ai_response(messages):
+        """Sends messages to DeepSeek API and returns the response content."""
+        api_key = getattr(settings, 'DEEPSEEK_API_KEY', None)
+        if not api_key:
+            return {"error": "DEEPSEEK_API_KEY not configured."}
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}"
+        }
+        
+        erp_context = DeepSeekService.get_erp_context()
+        
+        system_prompt = {
+            "role": "system",
+            "content": f"""You are {settings.NEBULA_BOT_NAME}, a professional AI business assistant integrated into the BalanceStack ERP system. 
+            Your goal is to help users manage their business, analyze data, and perform ERP operations.
+            
+            Here is the current state of the ERP: {erp_context}
+            
+            You can help create ERP records. When user asks to create something, respond with a JSON object in this format:
+            {{
+                "action": "create_record",
+                "model": "contact|product|invoice|stock",
+                "data": {{
+                    "field1": "value1",
+                    "field2": "value2"
+                }},
+                "message": "Human readable confirmation message"
+            }}
+            
+            For contacts: provide full_name, email, phone, company (optional)
+            For products: provide name, description, sku, price, cost_price, quantity
+            For invoices: provide customer name/email, items with product name and quantity
+            
+            If no action needed, just respond normally with helpful text.
+            Be concise, professional, and helpful."""
+        }
+        
+        data = {
+            "model": "deepseek-chat",
+            "messages": [system_prompt] + messages,
+            "stream": False
+        }
+        
+        try:
+            response = requests.post(DeepSeekService.API_URL, headers=headers, json=data, timeout=30)
+            
+            if response.status_code != 200:
+                return {"error": f"API Error {response.status_code}: {response.text}"}
+            
+            result = response.json()
+            content = result['choices'][0]['message']['content']
+            
+            # Try to parse if it contains JSON action
+            try:
+                # Check if response contains JSON
+                json_match = re.search(r'\{[\s\S]*\}', content)
+                if json_match:
+                    parsed = json.loads(json_match.group())
+                    if parsed.get('action') == 'create_record':
+                        return {"content": content, "action": parsed}
+            except:
+                pass
+            
+            return {"content": content}
+        except requests.exceptions.RequestException as e:
+            return {"error": f"API Request failed: {str(e)}"}
+        except Exception as e:
+            return {"error": f"An unexpected error occurred: {str(e)}"}
 
 class GrokService:
     API_URL = "https://api.x.ai/v1/chat/completions"

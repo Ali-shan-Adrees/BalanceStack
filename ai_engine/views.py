@@ -2,9 +2,17 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import AIConversation, AIMessage
-from .services import GrokService
+from .services import GrokService, DeepSeekService
 from django.utils import timezone
 from core.utils import log_activity
+import json
+
+def get_ai_service():
+    from django.conf import settings
+    service = getattr(settings, 'AI_SERVICE', 'deepseek')
+    if service == 'grok':
+        return GrokService
+    return DeepSeekService
 
 @login_required
 def ai_chat(request, conversation_id=None):
@@ -41,11 +49,18 @@ def ai_chat(request, conversation_id=None):
             ]
             
             # Get AI response
-            response = GrokService.get_ai_response(api_messages)
+            ai_service = get_ai_service()
+            response = ai_service.get_ai_response(api_messages)
             
             if "error" in response:
                 messages.error(request, response["error"])
             else:
+                # Check if AI wants to create a record
+                if "action" in response and response["action"].get("action") == "create_record":
+                    created = create_erp_record(request.user, response["action"])
+                    if created:
+                        messages.success(request, f"Record created: {response['action'].get('message', '')}")
+                
                 # Save assistant message
                 AIMessage.objects.create(
                     conversation=current_conversation,
@@ -133,10 +148,16 @@ def ai_popup_chat(request):
         api_messages = [{"role": m.role, "content": m.content} for m in msg_history]
         
         # Get response
-        response = GrokService.get_ai_response(api_messages)
+        ai_service = get_ai_service()
+        response = ai_service.get_ai_response(api_messages)
         
         if "error" in response:
             return JsonResponse({"status": "error", "message": response["error"]})
+        
+        # Check if AI wants to create a record
+        created_record = None
+        if "action" in response and response.get("action", {}).get("action") == "create_record":
+            created_record = create_erp_record(request.user, response["action"])
         
         # Save assistant message
         assistant_msg = AIMessage.objects.create(
@@ -153,6 +174,79 @@ def ai_popup_chat(request):
         return JsonResponse({
             "status": "success",
             "content": assistant_msg.content,
-            "conversation_id": current_conversation.id
+            "conversation_id": current_conversation.id,
+            "record_created": created_record
         })
     return JsonResponse({"status": "error", "message": "Invalid request"})
+
+def create_erp_record(user, action_data):
+    """Create ERP records based on AI action data"""
+    try:
+        model_type = action_data.get("model")
+        data = action_data.get("data", {})
+        
+        if model_type == "contact":
+            from contacts.models import Contact
+            contact = Contact.objects.create(
+                user=user,
+                full_name=data.get("full_name", ""),
+                email=data.get("email", ""),
+                phone=data.get("phone", ""),
+                company=data.get("company", ""),
+                is_active=True
+            )
+            return f"Contact: {contact.full_name}"
+        
+        elif model_type == "product":
+            from products.models import Product
+            product = Product.objects.create(
+                user=user,
+                name=data.get("name", ""),
+                description=data.get("description", ""),
+                sku=data.get("sku", ""),
+                price=data.get("price", 0),
+                cost_price=data.get("cost_price", 0),
+                quantity=data.get("quantity", 0)
+            )
+            return f"Product: {product.name}"
+        
+        elif model_type == "invoice":
+            from contacts.models import Contact
+            from accounting.models import Invoice, InvoiceLine
+            from products.models import Product
+            
+            # Find or create contact
+            contact_email = data.get("customer_email", "")
+            contact = Contact.objects.filter(email=contact_email, user=user).first()
+            if not contact:
+                contact = Contact.objects.create(
+                    user=user,
+                    full_name=data.get("customer_name", ""),
+                    email=contact_email,
+                    is_active=True
+                )
+            
+            # Create invoice
+            invoice = Invoice.objects.create(
+                user=user,
+                customer=contact,
+                status='draft'
+            )
+            
+            # Add items
+            items = data.get("items", [])
+            for item in items:
+                product = Product.objects.filter(name=item.get("product_name"), user=user).first()
+                if product:
+                    InvoiceLine.objects.create(
+                        invoice=invoice,
+                        product=product,
+                        quantity=item.get("quantity", 1),
+                        unit_price=product.price
+                    )
+            
+            return f"Invoice #{invoice.id} for {contact.full_name}"
+        
+        return None
+    except Exception as e:
+        return f"Error: {str(e)}"
