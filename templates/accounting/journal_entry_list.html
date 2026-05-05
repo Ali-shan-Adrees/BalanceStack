@@ -1,0 +1,79 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}Journal Entries – BalanceStack ERP{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Journal Entries</h1>
+    <p class="text-muted small mb-0">Manual and automated accounting records</p>
+  </div>
+  <a href="{% url 'accounting:journal_entry_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> New Entry
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm" style="border-radius: 12px;">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th class="ps-4">Number</th>
+            <th>Date</th>
+            <th>Reference</th>
+            <th>Description</th>
+            <th class="text-end">Total Amount</th>
+            <th class="text-center">Status</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td class="ps-4 fw-bold text-primary">{{ entry.entry_number }}</td>
+            <td class="small">{{ entry.date }}</td>
+            <td class="small">{{ entry.reference|default:"-" }}</td>
+            <td class="small text-truncate" style="max-width: 250px;">{{ entry.description|default:"-" }}</td>
+            <td class="text-end fw-bold">${{ entry.total_debit }}</td>
+            <td class="text-center">
+              {% if entry.status == 'posted' %}
+                <span class="badge bg-success-subtle text-success rounded-pill px-2">Posted</span>
+              {% else %}
+                <span class="badge bg-warning-subtle text-warning rounded-pill px-2">Draft</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              <div class="btn-group">
+                <a href="{% url 'accounting:journal_entry_detail' entry.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                {% if entry.status == 'draft' %}
+                <a href="{% url 'accounting:journal_entry_update' entry.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">No journal entries found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if is_paginated %}
+  <div class="card-footer bg-white py-3">
+    <nav aria-label="Page navigation">
+      <ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

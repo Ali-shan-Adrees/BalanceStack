@@ -1,0 +1,161 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{% if object %}Edit Entry{% else %}New Journal Entry{% endif %} – BalanceStack ERP{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'accounting:journal_entry_list' %}" class="text-decoration-none">Journal Entries</a></li>
+      <li class="breadcrumb-item active">{% if object %}Edit{% else %}Create{% endif %}</li>
+    </ol>
+  </nav>
+  <h1 class="h4 fw-bold">{% if object %}Edit Journal Entry: {{ object.entry_number }}{% else %}Create New Journal Entry{% endif %}</h1>
+</div>
+
+<form method="post" id="entryForm">
+  {% csrf_token %}
+  <div class="row g-4 mb-4">
+    <div class="col-md-8">
+      <div class="card border-0 shadow-sm p-4" style="border-radius: 12px;">
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Date</label>
+            {{ form.date }}
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-bold">Reference / Memo</label>
+            {{ form.reference }}
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold">Description</label>
+            {{ form.description }}
+          </div>
+        </div>
+
+        <h6 class="fw-bold mb-3 small text-uppercase text-muted border-bottom pb-2">Entry Lines</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle" id="lines-table">
+            <thead class="small text-muted">
+              <tr>
+                <th style="width: 30%;">Account</th>
+                <th>Description</th>
+                <th style="width: 15%;">Debit</th>
+                <th style="width: 15%;">Credit</th>
+                <th style="width: 5%;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {{ lines.management_form }}
+              {% for line_form in lines %}
+              <tr class="line-row">
+                <td>
+                  {{ line_form.id }}
+                  {{ line_form.account }}
+                </td>
+                <td>{{ line_form.description }}</td>
+                <td>{{ line_form.debit }}</td>
+                <td>{{ line_form.credit }}</td>
+                <td class="text-center">
+                  {% if lines.can_delete %}
+                    <div class="form-check p-0">
+                      {{ line_form.DELETE }}
+                      <label class="form-check-label text-danger" for="{{ line_form.DELETE.id_for_label }}"><i class="bi bi-trash"></i></label>
+                    </div>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot class="table-light">
+              <tr class="fw-bold">
+                <td colspan="2" class="text-end ps-4 small">Total</td>
+                <td class="text-end" id="total-debit">$0.00</td>
+                <td class="text-end" id="total-credit">$0.00</td>
+                <td></td>
+              </tr>
+              <tr id="balance-row" class="table-danger d-none">
+                <td colspan="2" class="text-end small">Difference</td>
+                <td colspan="2" class="text-center" id="total-diff">$0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-4 mb-4" style="border-radius: 12px;">
+        <h6 class="fw-bold mb-3 small text-uppercase">Actions</h6>
+        <div class="d-grid gap-2">
+          <button type="submit" name="save" class="btn btn-light border">Save as Draft</button>
+          <button type="submit" name="post" class="btn btn-primary" id="postButton">Post Entry</button>
+          <a href="{% url 'accounting:journal_entry_list' %}" class="btn btn-link text-muted small">Discard Changes</a>
+        </div>
+      </div>
+      
+      <div class="alert alert-info border-0 shadow-sm small" style="border-radius: 12px;">
+        <i class="bi bi-info-circle me-2"></i>
+        <strong>Accounting Rules:</strong>
+        <ul class="mb-0 mt-1">
+          <li>Total Debit must equal Total Credit.</li>
+          <li>At least two lines are required.</li>
+          <li>Once posted, the entry becomes read-only.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</form>
+
+<style>
+  #lines-table .form-control, #lines-table .form-select {
+    font-size: 0.85rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .line-row .form-check-input {
+    display: none;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('lines-table');
+    const totalDebitEl = document.getElementById('total-debit');
+    const totalCreditEl = document.getElementById('total-credit');
+    const totalDiffEl = document.getElementById('total-diff');
+    const balanceRow = document.getElementById('balance-row');
+    const postButton = document.getElementById('postButton');
+
+    function calculateTotals() {
+      let totalDebit = 0;
+      let totalCredit = 0;
+      
+      const debitFields = table.querySelectorAll('.debit-field');
+      const creditFields = table.querySelectorAll('.credit-field');
+      
+      debitFields.forEach(field => {
+        totalDebit += parseFloat(field.value || 0);
+      });
+      
+      creditFields.forEach(field => {
+        totalCredit += parseFloat(field.value || 0);
+      });
+      
+      totalDebitEl.textContent = '$' + totalDebit.toFixed(2);
+      totalCreditEl.textContent = '$' + totalCredit.toFixed(2);
+      
+      const diff = Math.abs(totalDebit - totalCredit);
+      if (diff > 0.001) {
+        totalDiffEl.textContent = 'Difference: $' + diff.toFixed(2);
+        balanceRow.classList.remove('d-none');
+        postButton.disabled = true;
+      } else {
+        balanceRow.classList.add('d-none');
+        postButton.disabled = totalDebit === 0;
+      }
+    }
+
+    table.addEventListener('input', calculateTotals);
+    calculateTotals();
+  });
+</script>
+{% endblock %}

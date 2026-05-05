@@ -1,0 +1,73 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Security Settings - BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<div class="d-flex align-items-center gap-2">
+    <i class="bi bi-shield-lock text-primary fs-4"></i>
+    <h5 class="mb-0 fw-bold">Security Settings</h5>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="mb-0 fw-bold">Change Password</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        {% csrf_token %}
+                        {% for field in form %}
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ field.errors|striptags }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                        <style>
+                            input[type="password"], input[type="text"] {
+                                display: block;
+                                width: 100%;
+                                padding: 0.375rem 0.75rem;
+                                font-size: 1rem;
+                                font-weight: 400;
+                                line-height: 1.5;
+                                color: var(--text-primary);
+                                background-color: var(--surface-primary);
+                                background-clip: padding-box;
+                                border: 1px solid var(--border-default);
+                                border-radius: 0.375rem;
+                            }
+                        </style>
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary rounded-pill py-2">Update Password</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 bg-light">
+                <div class="card-body p-4 d-flex align-items-center gap-3">
+                    <div class="bg-warning bg-opacity-10 p-3 rounded-circle">
+                        <i class="bi bi-shield-shaded text-warning fs-3"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1">Two-Factor Authentication</h6>
+                        <p class="text-muted small mb-0">Add an extra layer of security to your account. (Coming Soon)</p>
+                    </div>
+                    <div class="ms-auto">
+                        <button class="btn btn-sm btn-outline-secondary disabled">Enable</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

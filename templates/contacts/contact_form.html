@@ -1,0 +1,158 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}
+    {% if object %}Edit Contact{% else %}New Contact{% endif %} - BalanceStack ERP
+{% endblock %}
+
+{% block topbar_title %}
+    <h5 class="mb-0 fw-bold">
+        {% if object %}Edit Contact{% else %}New Contact{% endif %}
+    </h5>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'contacts:contact_list' %}" class="text-decoration-none">
+        <i class="bi bi-arrow-left me-2"></i>Back to Contacts
+    </a>
+</div>
+
+<form method="post" class="needs-validation" novalidate>
+    {% csrf_token %}
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Full Name *</label>
+                            {{ form.full_name }}
+                            {{ form.full_name.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Company Name</label>
+                            {{ form.company_name }}
+                            {{ form.company_name.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email Address</label>
+                            {{ form.email }}
+                            {{ form.email.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contact Type</label>
+                            {{ form.contact_type }}
+                            {{ form.contact_type.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            {{ form.phone }}
+                            {{ form.phone.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mobile</label>
+                            {{ form.mobile }}
+                            {{ form.mobile.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">Address Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Street Address</label>
+                            {{ form.street }}
+                            {{ form.street.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">City</label>
+                            {{ form.city }}
+                            {{ form.city.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">State / Province</label>
+                            {{ form.state }}
+                            {{ form.state.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Postal Code</label>
+                            {{ form.postal_code }}
+                            {{ form.postal_code.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Country</label>
+                            {{ form.country }}
+                            {{ form.country.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">Business Details & Notes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tax ID / VAT Number</label>
+                            {{ form.tax_number }}
+                            {{ form.tax_number.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Website</label>
+                            {{ form.website }}
+                            {{ form.website.errors }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Internal Notes</label>
+                            {{ form.notes }}
+                            {{ form.notes.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">ERP Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-3">
+                        {{ form.is_customer }}
+                        <label class="form-check-label ms-2">Is a Customer</label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        {{ form.is_vendor }}
+                        <label class="form-check-label ms-2">Is a Vendor</label>
+                    </div>
+                    <hr>
+                    <div class="form-check form-switch">
+                        {{ form.is_active }}
+                        <label class="form-check-label ms-2">Active Status</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <button type="submit" class="btn btn-primary w-100 mb-2">
+                        <i class="bi bi-save me-2"></i>Save Contact
+                    </button>
+                    <a href="{% url 'contacts:contact_list' %}" class="btn btn-light w-100">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

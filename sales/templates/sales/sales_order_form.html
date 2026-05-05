@@ -1,0 +1,277 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{{ title }} – BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0 small">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'sales:order_list' %}">Sales Orders</a></li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<style>
+  .form-section { background:var(--surface-primary); border:1px solid var(--border-default); border-radius:12px; }
+  .section-header { padding:1rem 1.25rem; border-bottom:1px solid var(--border-default); }
+  .section-header h6 { margin:0; font-weight:600; font-size:.9rem; }
+  .formset-row { background:var(--surface-secondary,rgba(0,0,0,.02)); border-radius:8px; padding:.75rem; margin-bottom:.5rem; border:1px solid var(--border-default); transition:border-color .2s; }
+  .formset-row:hover { border-color:#8b5cf6; }
+  .delete-row-btn { width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer; transition:all .2s; flex-shrink:0; }
+  #totals-panel { border-radius:12px; border:1px solid var(--border-default); background:var(--surface-primary); position:sticky; top:80px; }
+  .total-row { display:flex; justify-content:space-between; padding:.4rem 0; font-size:.9rem; }
+  .total-row.grand { font-weight:700; font-size:1.05rem; border-top:2px solid var(--border-default); margin-top:.5rem; padding-top:.75rem; color:#8b5cf6; }
+  .add-line-btn { border:2px dashed var(--border-default); background:transparent; border-radius:8px; padding:.6rem; width:100%; color:var(--text-muted); font-size:.875rem; transition:all .2s; cursor:pointer; }
+  .add-line-btn:hover { border-color:#8b5cf6; color:#8b5cf6; background:rgba(139,92,246,.05); }
+</style>
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-cart3 me-2" style="color:#8b5cf6;"></i>{{ title }}</h1>
+    <p class="text-muted small mb-0">Fill in the form below to {{ action|lower }} a sales order</p>
+  </div>
+  <a href="{% url 'sales:order_list' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Orders
+  </a>
+</div>
+
+<form method="post" id="orderForm" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+    <!-- Left column -->
+    <div class="col-lg-8">
+
+      <!-- Header Info -->
+      <div class="form-section mb-4">
+        <div class="section-header d-flex align-items-center gap-2">
+          <i class="bi bi-info-circle text-primary"></i>
+          <h6>Order Details</h6>
+        </div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label class="form-label fw-medium small">Customer <span class="text-danger">*</span></label>
+              {{ form.customer }}
+              {% if form.customer.errors %}<div class="text-danger small mt-1">{{ form.customer.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-medium small">Order Date <span class="text-danger">*</span></label>
+              {{ form.order_date }}
+              {% if form.order_date.errors %}<div class="text-danger small mt-1">{{ form.order_date.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-medium small">Status</label>
+              {{ form.status }}
+              {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-medium small">Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Lines -->
+      <div class="form-section">
+        <div class="section-header d-flex align-items-center gap-2">
+          <i class="bi bi-list-ul text-success"></i>
+          <h6>Order Lines</h6>
+          <span class="badge bg-secondary ms-auto" id="lineCount">0 lines</span>
+        </div>
+        <div class="p-3">
+          {{ formset.management_form }}
+
+          <!-- Column headers -->
+          <div class="row g-2 mb-2 px-2">
+            <div class="col-3"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Product</span></div>
+            <div class="col-3"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Description</span></div>
+            <div class="col-1 text-center"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Qty</span></div>
+            <div class="col-2 text-center"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Unit Price</span></div>
+            <div class="col-1 text-center"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Tax %</span></div>
+            <div class="col-1 text-end"><span class="small fw-semibold text-muted text-uppercase" style="font-size:.7rem;">Total</span></div>
+            <div class="col-1"></div>
+          </div>
+
+          <div id="formset-container">
+            {% for line_form in formset %}
+            <div class="formset-row">
+              {% for hidden in line_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="row g-2 align-items-center">
+                <div class="col-3">{{ line_form.product }}</div>
+                <div class="col-3">{{ line_form.description }}</div>
+                <div class="col-1">{{ line_form.quantity }}</div>
+                <div class="col-2">{{ line_form.unit_price }}</div>
+                <div class="col-1">{{ line_form.tax_percentage }}</div>
+                <div class="col-1 text-end">
+                  <span class="line-total fw-semibold small text-success">$0.00</span>
+                </div>
+                <div class="col-1 d-flex justify-content-center">
+                  {% if line_form.DELETE %}
+                  <label class="delete-row-btn btn btn-outline-danger" title="Remove line">
+                    {{ line_form.DELETE }}
+                    <i class="bi bi-trash3" style="pointer-events:none;"></i>
+                  </label>
+                  {% endif %}
+                </div>
+              </div>
+              {% if line_form.errors %}
+              <div class="mt-1">
+                {% for field, errs in line_form.errors.items %}
+                <div class="text-danger small">{{ field }}: {{ errs.0 }}</div>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+
+          <button type="button" class="add-line-btn mt-2" id="addLineBtn">
+            <i class="bi bi-plus-lg me-1"></i> Add Line
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: totals + submit -->
+    <div class="col-lg-4">
+      <div id="totals-panel" class="p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-calculator me-2 text-primary"></i>Summary</h6>
+        <div class="total-row"><span class="text-muted">Subtotal</span><span id="displaySubtotal" class="fw-medium">$0.00</span></div>
+        <div class="total-row"><span class="text-muted">Tax</span><span id="displayTax" class="fw-medium">$0.00</span></div>
+        <div class="total-row grand"><span>Total</span><span id="displayTotal">$0.00</span></div>
+      </div>
+
+      <div class="form-section p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-send me-2 text-primary"></i>Actions</h6>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i> {{ action }} Order
+          </button>
+          <a href="{% url 'sales:order_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-x me-1"></i> Cancel
+          </a>
+        </div>
+        {% if order and order.status == 'draft' %}
+        <hr>
+        <div class="d-grid">
+          <a href="{% url 'sales:order_confirm' order.pk %}" class="btn btn-success btn-sm">
+            <i class="bi bi-check-circle me-1"></i> Confirm & Deduct Stock
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Empty form template for JS cloning -->
+<template id="emptyFormTemplate">
+  <div class="formset-row">
+    <div class="row g-2 align-items-center">
+      <div class="col-3">
+        <select name="order_lines-__prefix__-product" class="form-select form-select-sm product-select">
+          <option value="">— Select Product —</option>
+          {% for p in products %}
+          <option value="{{ p.pk }}" data-price="{{ p.sale_price }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-3"><input type="text" name="order_lines-__prefix__-description" class="form-control form-control-sm" placeholder="Description"></div>
+      <div class="col-1"><input type="number" name="order_lines-__prefix__-quantity" class="form-control form-control-sm qty-field" value="1" step="0.01" min="0.01"></div>
+      <div class="col-2"><input type="number" name="order_lines-__prefix__-unit_price" class="form-control form-control-sm price-field" value="0.00" step="0.01" min="0"></div>
+      <div class="col-1"><input type="number" name="order_lines-__prefix__-tax_percentage" class="form-control form-control-sm tax-field" value="0" step="0.01" min="0" max="100"></div>
+      <div class="col-1 text-end"><span class="line-total fw-semibold small text-success">$0.00</span></div>
+      <div class="col-1 d-flex justify-content-center">
+        <label class="delete-row-btn btn btn-outline-danger" title="Remove line">
+          <input type="checkbox" name="order_lines-__prefix__-DELETE" style="display:none;">
+          <i class="bi bi-trash3" style="pointer-events:none;"></i>
+        </label>
+      </div>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const FORMSET_PREFIX = "order_lines";
+
+function fmtCurrency(val) { return '$' + parseFloat(val || 0).toFixed(2); }
+
+function recalcRow(row) {
+  const qty = parseFloat(row.querySelector('.qty-field')?.value || 0);
+  const price = parseFloat(row.querySelector('.price-field')?.value || 0);
+  const total = qty * price;
+  const span = row.querySelector('.line-total');
+  if (span) span.textContent = fmtCurrency(total);
+  return total;
+}
+
+function recalcAll() {
+  let subtotal = 0, taxTotal = 0, visibleCount = 0;
+  document.querySelectorAll('.formset-row').forEach(row => {
+    const delCb = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+    if (delCb && delCb.checked) { row.style.opacity = '.4'; return; }
+    row.style.opacity = '1';
+    const lineTotal = recalcRow(row);
+    const taxPct = parseFloat(row.querySelector('.tax-field')?.value || 0);
+    subtotal += lineTotal;
+    taxTotal += lineTotal * taxPct / 100;
+    visibleCount++;
+  });
+  document.getElementById('displaySubtotal').textContent = fmtCurrency(subtotal);
+  document.getElementById('displayTax').textContent = fmtCurrency(taxTotal);
+  document.getElementById('displayTotal').textContent = fmtCurrency(subtotal + taxTotal);
+  document.getElementById('lineCount').textContent = visibleCount + ' line' + (visibleCount !== 1 ? 's' : '');
+}
+
+function attachRowListeners(row) {
+  row.querySelectorAll('.qty-field, .price-field, .tax-field').forEach(el => el.addEventListener('input', recalcAll));
+  const productSelect = row.querySelector('.product-select');
+  if (productSelect) {
+    productSelect.addEventListener('change', function() {
+      const opt = this.options[this.selectedIndex];
+      const priceField = row.querySelector('.price-field');
+      if (priceField && opt && opt.dataset.price) {
+        priceField.value = parseFloat(opt.dataset.price).toFixed(2);
+        recalcAll();
+      }
+    });
+  }
+  const delCb = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+  if (delCb) {
+    const label = row.querySelector('.delete-row-btn');
+    if (label) label.addEventListener('click', () => setTimeout(recalcAll, 10));
+  }
+}
+
+function enrichProductSelects() {
+  document.querySelectorAll('.product-select').forEach(select => {
+    {% for p in products %}
+    const opt{{ p.pk }} = select.querySelector(`option[value="{{ p.pk }}"]`);
+    if (opt{{ p.pk }}) opt{{ p.pk }}.dataset.price = "{{ p.sale_price }}";
+    {% endfor %}
+  });
+}
+
+let formIndex = {{ formset.total_form_count }};
+document.getElementById('addLineBtn').addEventListener('click', function() {
+  const template = document.getElementById('emptyFormTemplate');
+  const clone = template.content.cloneNode(true);
+  const newRow = clone.querySelector('.formset-row');
+  newRow.innerHTML = newRow.innerHTML.replaceAll('__prefix__', formIndex);
+  document.getElementById('formset-container').appendChild(newRow);
+  document.getElementById('id_' + FORMSET_PREFIX + '-TOTAL_FORMS').value = ++formIndex;
+  attachRowListeners(newRow);
+  recalcAll();
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  enrichProductSelects();
+  document.querySelectorAll('.formset-row').forEach(attachRowListeners);
+  recalcAll();
+});
+</script>
+{% endblock %}

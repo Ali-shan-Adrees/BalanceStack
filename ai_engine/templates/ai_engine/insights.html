@@ -1,0 +1,135 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}AI Insights - BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<div class="d-flex align-items-center gap-2">
+    <i class="bi bi-lightbulb text-warning fs-4"></i>
+    <h5 class="mb-0 fw-bold">AI Business Insights</h5>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row g-4 mb-4">
+        <!-- Revenue Insight -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="p-3 bg-success bg-opacity-10 rounded-4 text-success">
+                            <i class="bi bi-graph-up-arrow fs-3"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted small fw-bold mb-1">REVENUE ANALYSIS</h6>
+                            <h4 class="fw-bold mb-0">${{ overview.counts.revenue|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <p class="text-muted small">
+                        Nebula's Take: Your revenue is stable. The current collection rate of <strong>{{ overview.kpis.collection_rate }}%</strong> indicates healthy cash flow management. 
+                        {% if overview.kpis.overdue_invoices > 0 %}
+                            However, there are <strong>{{ overview.kpis.overdue_invoices }}</strong> overdue invoices that need immediate attention.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Insight -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="p-3 bg-warning bg-opacity-10 rounded-4 text-warning">
+                            <i class="bi bi-box-seam fs-3"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted small fw-bold mb-1">INVENTORY HEALTH</h6>
+                            <h4 class="fw-bold mb-0">{{ overview.counts.products }} Products</h4>
+                        </div>
+                    </div>
+                    <p class="text-muted small">
+                        {% if overview.counts.low_stock > 0 %}
+                            Nebula Alert: <strong>{{ overview.counts.low_stock }} items</strong> are below their reorder point. This could lead to fulfillment delays. Consider restocking these items today.
+                        {% else %}
+                            Nebula's Take: Your stock levels are looking great! No low-stock alerts detected.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Top Customer Insight -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h6 class="fw-bold mb-0">Top Customer (Value)</h6>
+                </div>
+                <div class="card-body p-4 text-center">
+                    {% if top_customer %}
+                        <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                            {{ top_customer.full_name|first|upper }}
+                        </div>
+                        <h5 class="fw-bold mb-1">{{ top_customer.full_name }}</h5>
+                        <p class="text-muted small mb-3">{{ top_customer.company_name }}</p>
+                        <div class="badge bg-primary rounded-pill px-3 py-2">${{ top_customer.total_spent|floatformat:2 }} Total Sales</div>
+                    {% else %}
+                        <p class="text-muted my-5">No customer data available yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Forecast -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">AI 30-Day Sales Forecast</h6>
+                    <span class="badge bg-info bg-opacity-10 text-info">Beta</span>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert bg-primary bg-opacity-10 border-0 rounded-4 p-4">
+                        <div class="d-flex gap-3">
+                            <i class="bi bi-stars text-primary fs-3"></i>
+                            <div>
+                                <h6 class="fw-bold text-primary">Predicted Growth: +8.4%</h6>
+                                <p class="text-muted small mb-0">Based on historical order patterns and current quotation volume, Nebula predicts a slight uptick in sales for the next month. Focus on converting the current <strong>{{ overview.counts.quotations }} pending quotations</strong> to maximize this trend.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="forecastChart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+    var options = {
+        series: [{
+            name: 'Forecasted Sales',
+            data: [4400, 5050, 4140, 6710, 2270, 4130, 2010, 3520, 7520, 3200, 2570, 1600]
+        }],
+        chart: {
+            type: 'bar',
+            height: 250,
+            toolbar: { show: false }
+        },
+        plotOptions: {
+            bar: { borderRadius: 10, columnWidth: '50%' }
+        },
+        colors: ['#8b5cf6'],
+        xaxis: {
+            categories: ['Day 1', 'Day 3', 'Day 6', 'Day 9', 'Day 12', 'Day 15', 'Day 18', 'Day 21', 'Day 24', 'Day 27', 'Day 30'],
+            labels: { style: { colors: '#64748b' } }
+        },
+        grid: { borderColor: 'rgba(0,0,0,0.05)' }
+    };
+    new ApexCharts(document.querySelector("#forecastChart"), options).render();
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ module_name }} - BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<h5 class="mb-0 fw-bold">{{ module_name }}</h5>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column align-items-center justify-content-center py-5">
+    <div class="text-center">
+        <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-4" style="width: 100px; height: 100px;">
+            <i class="bi {{ icon }}" style="font-size: 2.5rem; color: #8b5cf6;"></i>
+        </div>
+        <h2 class="fw-bold mb-2">{{ module_name }}</h2>
+        <p class="text-muted mb-4">{{ description }}</p>
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill mb-4">Coming Soon</span>
+        <div class="d-flex gap-3 justify-content-center mt-3">
+            <a href="{% url 'dashboard' %}" class="btn btn-primary">
+                <i class="bi bi-grid-1x2 me-1"></i> Back to Dashboard
+            </a>
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-house me-1"></i> Go Home
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

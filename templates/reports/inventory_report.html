@@ -1,0 +1,56 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}Inventory & Stock Report – BalanceStack ERP{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Inventory Valuation & Stock Report</h1>
+    <p class="text-muted small mb-0">Live stock levels and reorder alerts</p>
+  </div>
+  <button class="btn btn-outline-primary" onclick="window.print()">Export PDF</button>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm p-4 text-center h-100" style="border-radius: 12px;">
+      <p class="text-muted small mb-1">Total Inventory Valuation</p>
+      <h3 class="fw-bold text-primary mb-0">${{ data.valuation|floatformat:2 }}</h3>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius: 12px;">
+      <h6 class="fw-bold mb-3">Stock Levels & Reorder Points</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product</th>
+              <th class="text-center">Current Stock</th>
+              <th class="text-center">Reorder Point</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in data.stock_levels %}
+            <tr>
+              <td class="text-muted small">{{ p.sku }}</td>
+              <td class="fw-medium">{{ p.name }}</td>
+              <td class="text-center">{{ p.stock_quantity }}</td>
+              <td class="text-center text-muted">{{ p.reorder_level }}</td>
+              <td>
+                {% if p.stock_quantity <= p.reorder_level %}
+                <span class="badge bg-danger bg-opacity-10 text-danger">Low Stock</span>
+                {% else %}
+                <span class="badge bg-success bg-opacity-10 text-success">Healthy</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

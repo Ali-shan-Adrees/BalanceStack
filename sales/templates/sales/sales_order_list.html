@@ -1,0 +1,197 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{% if is_quotation_view %}Quotations{% else %}Sales Orders{% endif %} – BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0 small">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item active">{% if is_quotation_view %}Quotations{% else %}Sales Orders{% endif %}</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<style>
+  .stat-card { border-radius: 12px; border: 1px solid var(--border-default); background: var(--surface-primary); }
+  .stat-card .stat-num { font-size: 1.6rem; font-weight: 700; }
+  .badge-draft     { background:#6c757d20;color:#6c757d;border:1px solid #6c757d50; }
+  .badge-confirmed { background:#0d6efd20;color:#0d6efd;border:1px solid #0d6efd50; }
+  .badge-delivered { background:#19875420;color:#198754;border:1px solid #19875450; }
+  .badge-cancelled { background:#dc354520;color:#dc3545;border:1px solid #dc354550; }
+  [data-bs-theme="dark"] .badge-draft     { color:#adb5bd; }
+  [data-bs-theme="dark"] .badge-confirmed { color:#6ea8fe; }
+  [data-bs-theme="dark"] .badge-delivered { color:#75b798; }
+  [data-bs-theme="dark"] .badge-cancelled { color:#ea868f; }
+  .erp-table thead th { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); border-bottom:2px solid var(--border-default); }
+  .erp-table tbody tr:hover { background:rgba(139,92,246,.04); }
+  .action-btn { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; font-size:.8rem; }
+</style>
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4 gap-2 flex-wrap">
+  <div>
+    <h1 class="h4 fw-bold mb-0"><i class="bi {% if is_quotation_view %}bi-receipt{% else %}bi-cart3{% endif %} me-2" style="color:#8b5cf6;"></i>{% if is_quotation_view %}Quotations{% else %}Sales Orders{% endif %}</h1>
+    <p class="text-muted small mb-0">{% if is_quotation_view %}Manage draft orders and customer quotes{% else %}Manage confirmed orders and track delivery{% endif %}</p>
+  </div>
+  <a href="{% url 'sales:order_create' %}" class="btn btn-primary d-flex align-items-center gap-2">
+    <i class="bi bi-plus-lg"></i> New Order
+  </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card p-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-journals text-secondary" style="font-size:1.1rem;"></i>
+        <span class="small text-muted">Total</span>
+      </div>
+      <div class="stat-num text-secondary">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card p-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-pencil-square" style="color:#0d6efd;font-size:1.1rem;"></i>
+        <span class="small text-muted">Draft</span>
+      </div>
+      <div class="stat-num" style="color:#0d6efd;">{{ stats.draft }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card p-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-check2-circle" style="color:#198754;font-size:1.1rem;"></i>
+        <span class="small text-muted">Confirmed</span>
+      </div>
+      <div class="stat-num" style="color:#198754;">{{ stats.confirmed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card p-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-truck" style="color:#6f42c1;font-size:1.1rem;"></i>
+        <span class="small text-muted">Delivered</span>
+      </div>
+      <div class="stat-num" style="color:#6f42c1;">{{ stats.delivered }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4" style="border-radius:12px;">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Search order number, customer…" value="{{ search }}">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'sales:order_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card border-0 shadow-sm" style="border-radius:12px;">
+  <div class="card-body p-0">
+    {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table erp-table mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Order #</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th class="text-end">Subtotal</th>
+            <th class="text-end">Tax</th>
+            <th class="text-end">Total</th>
+            <th class="text-center pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in page_obj %}
+          <tr>
+            <td class="ps-4">
+              <a href="{% url 'sales:order_detail' order.pk %}" class="fw-semibold text-decoration-none" style="color:#8b5cf6;">
+                {{ order.order_number }}
+              </a>
+            </td>
+            <td>
+              <div class="fw-medium">{{ order.customer.full_name }}</div>
+              {% if order.customer.company_name %}<div class="small text-muted">{{ order.customer.company_name }}</div>{% endif %}
+            </td>
+            <td class="text-muted small">{{ order.order_date|date:"d M Y" }}</td>
+            <td>
+              <span class="badge badge-{{ order.status }} px-2 py-1 rounded-pill fw-medium small">
+                {{ order.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end text-muted small">{{ order.subtotal|floatformat:2 }}</td>
+            <td class="text-end text-muted small">{{ order.tax_amount|floatformat:2 }}</td>
+            <td class="text-end fw-semibold">${{ order.total_amount|floatformat:2 }}</td>
+            <td class="text-center pe-3">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{% url 'sales:order_detail' order.pk %}" class="action-btn btn btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a href="{% url 'sales:order_edit' order.pk %}" class="action-btn btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                {% if order.status == 'draft' %}
+                <a href="{% url 'sales:order_confirm' order.pk %}" class="action-btn btn btn-outline-success" title="Confirm Order"><i class="bi bi-check-circle"></i></a>
+                {% endif %}
+                <a href="{% url 'sales:order_delete' order.pk %}" class="action-btn btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-cart3" style="font-size:3rem;color:#8b5cf6;opacity:.3;"></i>
+      <p class="text-muted mt-3 mb-1 fw-medium">No sales orders found</p>
+      <p class="text-muted small mb-3">{% if search %}Try a different search term{% else %}Create your first sales order{% endif %}</p>
+      <a href="{% url 'sales:order_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>New Sales Order
+      </a>
+    </div>
+    {% endif %}
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer d-flex justify-content-between align-items-center py-2 px-4" style="border-radius:0 0 12px 12px;">
+    <small class="text-muted">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} orders
+    </small>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{% if search %}q={{ search }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <li class="page-item"><a class="page-link" href="?{% if search %}q={{ search }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ num }}">{{ num }}</a></li>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?{% if search %}q={{ search }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

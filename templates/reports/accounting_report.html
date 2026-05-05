@@ -1,0 +1,61 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}Revenue & Accounting Report – BalanceStack ERP{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Financial & Revenue Report</h1>
+    <p class="text-muted small mb-0">General ledger balances and receivable aging</p>
+  </div>
+  <button class="btn btn-outline-primary" onclick="window.print()">Export PDF</button>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius: 12px;">
+      <h6 class="fw-bold mb-3">Chart of Accounts Balances</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Account</th>
+              <th class="text-end">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in data.account_balances %}
+            <tr>
+              <td class="fw-bold">{{ a.code }}</td>
+              <td>{{ a.name }}</td>
+              <td class="text-end fw-bold">${{ a.balance }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius: 12px;">
+      <h6 class="fw-bold mb-3">Receivables (Unpaid Invoices)</h6>
+      <div class="list-group list-group-flush">
+        {% for inv in data.unpaid_invoices %}
+        <div class="list-group-item px-0 border-0 mb-2">
+          <div class="d-flex justify-content-between">
+            <span class="fw-medium">{{ inv.invoice_number }}</span>
+            <span class="text-danger fw-bold">${{ inv.total_amount }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-muted">
+            <span>{{ inv.customer.full_name }}</span>
+            <span>Due: {{ inv.due_date }}</span>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted small">No unpaid invoices.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

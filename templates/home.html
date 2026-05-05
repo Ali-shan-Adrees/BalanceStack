@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+    .fade-in {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .feature-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .feature-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 1rem 3rem rgba(0,0,0,0.12) !important;
+    }
+
+    .btn-hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
+    }
+
+    .contact-info-card {
+        transition: transform 0.3s ease;
+    }
+    .contact-info-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .nav-underline-active {
+        border-bottom: 2px solid;
+    }
+
+    .floating {
+        animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .pricing-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .pricing-card:hover {
+        transform: scale(1.03);
+    }
+</style>
+
+<!-- Hero Section -->
+<section class="py-5 overflow-hidden hp-hero-gradient" style="padding: 120px 0 80px;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0 text-center text-lg-start pe-lg-5 fade-in">
+                <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-4">
+                    <i class="bi bi-stars me-1"></i> AI-Powered ERP Platform
+                </span>
+                <h1 class="display-3 fw-extrabold mb-4" style="line-height: 1.15;">
+                    Run Your Business <br>
+                    <span class="text-primary">Smarter, Not Harder</span>
+                </h1>
+                <p class="lead text-secondary mb-5 fs-5">
+                    Unify sales, inventory, accounting, and AI insights into one powerful platform. Replace disconnected tools and spreadsheets with a modern ERP that scales with you.
+                </p>
+                <div class="d-flex flex-column flex-sm-row justify-content-center justify-content-lg-start gap-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg fw-semibold px-5 py-3 rounded-pill shadow btn-hover-lift">
+                            <i class="bi bi-grid-1x2 me-2"></i> Go to Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'signup' %}" class="btn btn-primary btn-lg fw-semibold px-5 py-3 rounded-pill shadow btn-hover-lift">
+                            Get Started Free <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                    {% endif %}
+                    <a href="#features" class="btn btn-outline-dark btn-lg fw-semibold px-5 py-3 rounded-pill btn-hover-lift">
+                        <i class="bi bi-grid me-2"></i> Explore Features
+                    </a>
+                </div>
+                <div class="d-flex align-items-center gap-4 mt-4 justify-content-center justify-content-lg-start">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <small class="text-muted">No credit card</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <small class="text-muted">14-day free trial</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <small class="text-muted">Cancel anytime</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 position-relative fade-in">
+                <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                    <div class="bg-dark p-3 d-flex align-items-center gap-2">
+                        <div class="d-flex gap-2">
+                            <div class="rounded-circle" style="width: 12px; height: 12px; background: #ef4444;"></div>
+                            <div class="rounded-circle" style="width: 12px; height: 12px; background: #f59e0b;"></div>
+                            <div class="rounded-circle" style="width: 12px; height: 12px; background: #22c55e;"></div>
+                        </div>
+                        <div class="bg-white rounded-pill px-3 py-1 ms-3 w-50" style="opacity: 0.2; height: 22px;"></div>
+                    </div>
+                    <div class="hp-surface-secondary p-4">
+                        <div class="row g-3">
+                            <div class="col-4">
+                                <div class="card border-0 shadow-sm p-3 rounded-3">
+                                    <div class="bg-primary-subtle rounded p-2 mb-2 d-inline-block">
+                                        <i class="bi bi-box-seam text-primary"></i>
+                                    </div>
+                                    <small class="text-muted d-block">Products</small>
+                                    <strong>1,247</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="card border-0 shadow-sm p-3 rounded-3">
+                                    <div class="bg-success-subtle rounded p-2 mb-2 d-inline-block">
+                                        <i class="bi bi-cash-coin text-success"></i>
+                                    </div>
+                                    <small class="text-muted d-block">Revenue</small>
+                                    <strong>$48.2K</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="card border-0 shadow-sm p-3 rounded-3">
+                                    <div class="bg-warning-subtle rounded p-2 mb-2 d-inline-block">
+                                        <i class="bi bi-cart text-warning"></i>
+                                    </div>
+                                    <small class="text-muted d-block">Orders</small>
+                                    <strong>384</strong>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm p-3 rounded-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <strong>Sales Trend</strong>
+                                        <span class="badge bg-success">+24%</span>
+                                    </div>
+                                    <div class="bg-primary-subtle rounded" style="height: 8px; width: 100%;">
+                                        <div class="bg-primary rounded" style="height: 100%; width: 72%;"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-2">
+                                        <small class="text-muted">Jan</small>
+                                        <small class="text-muted">Jun</small>
+                                        <small class="text-muted">Dec</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="position-absolute hp-surface shadow rounded-3 p-3 d-flex align-items-center gap-3 floating" style="bottom: 20px; left: -20px;">
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <i class="bi bi-graph-up-arrow fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">Sales up</h6>
+                        <small class="text-success fw-bold">+24% this week</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section id="stats" class="py-5 hp-cta-gradient text-white">
+    <div class="container py-4">
+        <div class="row text-center">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <h2 class="display-4 fw-bold mb-1">15,000+</h2>
+                <p class="fs-5 opacity-75 mb-0">Businesses Served</p>
+            </div>
+            <div class="col-md-4 mb-4 mb-md-0">
+                <h2 class="display-4 fw-bold mb-1">2M+</h2>
+                <p class="fs-5 opacity-75 mb-0">Transactions Processed</p>
+            </div>
+            <div class="col-md-4">
+                <h2 class="display-4 fw-bold mb-1">99.9%</h2>
+                <p class="fs-5 opacity-75 mb-0">Uptime Guarantee</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5" style="padding: 100px 0;">
+    <div class="container">
+        <div class="text-center mb-5 fade-in">
+            <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-3">Features</span>
+            <h2 class="display-5 fw-bold">Everything you need to scale</h2>
+            <p class="lead text-secondary mt-3 mx-auto" style="max-width: 650px;">
+                BalanceStack provides a unified suite of tools designed to replace your messy spreadsheets and disconnected apps.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon bg-primary-subtle text-primary rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-box-seam fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">Inventory Management</h4>
+                        <p class="card-text text-secondary mt-2">Real-time stock tracking, automated reorder points, multi-warehouse support, and barcode scanning.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon bg-success-subtle text-success rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-cash-coin fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">Accounting & Payments</h4>
+                        <p class="card-text text-secondary mt-2">Automate invoicing, reconcile bank feeds, manage expenses, and generate compliant financial reports.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon bg-warning-subtle text-warning rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-robot fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">AI Insights & Forecasting</h4>
+                        <p class="card-text text-secondary mt-2">Predict sales trends, detect expense anomalies, and get intelligent business recommendations.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon bg-info-subtle text-info rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-cart-check fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">Sales Automation</h4>
+                        <p class="card-text text-secondary mt-2">Manage quotes, sales orders, and fulfillment pipelines with automated status updates.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon bg-danger-subtle text-danger rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-people fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">Customer Management</h4>
+                        <p class="card-text text-secondary mt-2">360-degree client view, communication history, active contracts, and customer lifecycle tracking.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm feature-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <div class="feature-icon hp-purple-subtle rounded-3 d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 60px; height: 60px;">
+                            <i class="bi bi-pie-chart fs-3"></i>
+                        </div>
+                        <h4 class="card-title fw-bold">Reports & Analytics</h4>
+                        <p class="card-text text-secondary mt-2">Build custom dashboards, export PDF reports, and visualize KPIs for stakeholders and teams.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section id="about" class="py-5 hp-section-gradient" style="padding: 100px 0;">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 fade-in">
+                <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-3">About Us</span>
+                <h2 class="display-5 fw-bold mb-4">About BalanceStack ERP</h2>
+                <p class="lead text-secondary mb-4">
+                    Modern AI-powered ERP platform built for businesses that want to move fast and stay organized.
+                </p>
+                <p class="text-secondary mb-4">
+                    BalanceStack was born from a simple frustration: running a business shouldn't mean juggling ten different tools. We unified sales, inventory, accounting, and AI analytics into one clean platform so you can focus on what matters growing your business.
+                </p>
+                <p class="text-secondary mb-4">
+                    Whether you are a startup managing your first 100 orders or an enterprise with complex multi-warehouse operations, BalanceStack scales with you. Our PostgreSQL-backed architecture ensures your data is secure, fast, and always available.
+                </p>
+
+                <div class="row g-3 mt-4">
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-3 p-3 hp-surface rounded-3 shadow-sm">
+                            <div class="bg-primary-subtle rounded p-2">
+                                <i class="bi bi-shield-check text-primary fs-5"></i>
+                            </div>
+                            <div>
+                                <strong class="d-block">Secure & Reliable</strong>
+                                <small class="text-muted">99.9% uptime</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-3 p-3 hp-surface rounded-3 shadow-sm">
+                            <div class="bg-success-subtle rounded p-2">
+                                <i class="bi bi-lightning-charge text-success fs-5"></i>
+                            </div>
+                            <div>
+                                <strong class="d-block">Fast & Scalable</strong>
+                                <small class="text-muted">Built on PostgreSQL</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-3 p-3 hp-surface rounded-3 shadow-sm">
+                            <div class="bg-warning-subtle rounded p-2">
+                                <i class="bi bi-robot text-warning fs-5"></i>
+                            </div>
+                            <div>
+                                <strong class="d-block">AI-Powered</strong>
+                                <small class="text-muted">Smart insights</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="d-flex align-items-center gap-3 p-3 hp-surface rounded-3 shadow-sm">
+                            <div class="bg-info-subtle rounded p-2">
+                                <i class="bi bi-cloud text-info fs-5"></i>
+                            </div>
+                            <div>
+                                <strong class="d-block">Cloud Native</strong>
+                                <small class="text-muted">Access anywhere</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 fade-in">
+                <div class="position-relative">
+                    <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                        <div class="card-body p-4">
+                            <div class="row g-4">
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-layers-half text-white"></i>
+                                        </div>
+                                        <div>
+                                            <strong>BalanceStack ERP</strong>
+                                            <small class="text-muted d-block">All-in-one platform</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 bg-primary-subtle rounded-3 text-center">
+                                        <i class="bi bi-box-seam text-primary fs-2 mb-2 d-block"></i>
+                                        <small class="fw-semibold d-block">Inventory</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 bg-success-subtle rounded-3 text-center">
+                                        <i class="bi bi-cart text-success fs-2 mb-2 d-block"></i>
+                                        <small class="fw-semibold d-block">Sales</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 bg-warning-subtle rounded-3 text-center">
+                                        <i class="bi bi-cash-coin text-warning fs-2 mb-2 d-block"></i>
+                                        <small class="fw-semibold d-block">Accounting</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 hp-purple-subtle rounded-3 text-center">
+                                        <i class="bi bi-robot fs-2 mb-2 d-block"></i>
+                                        <small class="fw-semibold d-block">AI Engine</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing Section -->
+<section id="pricing" class="py-5 hp-surface-secondary" style="padding: 100px 0;">
+    <div class="container">
+        <div class="text-center mb-5 fade-in">
+            <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-3">Pricing</span>
+            <h2 class="display-5 fw-bold">Simple, transparent pricing</h2>
+            <p class="lead text-secondary mt-3 mx-auto" style="max-width: 600px;">
+                Start free, upgrade as you grow. No hidden fees.
+            </p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm pricing-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <h5 class="fw-bold text-muted">Starter</h5>
+                        <h2 class="display-4 fw-bold mb-0">Free</h2>
+                        <p class="text-muted small mb-4">Forever free for small teams</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Up to 3 users</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Basic inventory</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>50 invoices/month</li>
+                            <li class="mb-3 text-muted"><i class="bi bi-x-circle me-2"></i>AI insights</li>
+                        </ul>
+                        <a href="{% url 'signup' %}" class="btn btn-outline-primary w-100 rounded-pill btn-hover-lift">Get Started</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-2 border-primary shadow pricing-card p-4 rounded-4 position-relative hp-surface">
+                    <span class="badge bg-primary position-absolute top-0 start-50 translate-middle px-3 py-2 rounded-pill">Most Popular</span>
+                    <div class="card-body">
+                        <h5 class="fw-bold text-primary">Professional</h5>
+                        <h2 class="display-4 fw-bold mb-0">$49</h2>
+                        <p class="text-muted small mb-4">per user / month</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Unlimited users</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Full inventory</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Unlimited invoices</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>AI insights</li>
+                        </ul>
+                        <a href="{% url 'signup' %}" class="btn btn-primary w-100 rounded-pill btn-hover-lift">Start Free Trial</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6 fade-in">
+                <div class="card h-100 border-0 shadow-sm pricing-card p-4 rounded-4 hp-surface">
+                    <div class="card-body">
+                        <h5 class="fw-bold text-muted">Enterprise</h5>
+                        <h2 class="display-4 fw-bold mb-0">Custom</h2>
+                        <p class="text-muted small mb-4">tailored to your needs</p>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Everything in Pro</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Dedicated support</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>Custom integrations</li>
+                            <li class="mb-3"><i class="bi bi-check-circle-fill text-success me-2"></i>SLA guarantee</li>
+                        </ul>
+                        <a href="#contact" class="btn btn-outline-primary w-100 rounded-pill btn-hover-lift">Contact Sales</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" class="py-5 hp-section-gradient" style="padding: 100px 0;">
+    <div class="container">
+        <div class="text-center mb-5 fade-in">
+            <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill mb-3">Contact Us</span>
+            <h2 class="display-5 fw-bold">Get in Touch</h2>
+            <p class="lead text-secondary mt-3 mx-auto" style="max-width: 600px;">
+                Have questions or need a demo? We would love to hear from you.
+            </p>
+        </div>
+
+        <div class="row g-5">
+            <div class="col-lg-5 fade-in">
+                <div class="card border-0 shadow-sm rounded-4 p-4 hp-surface h-100">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-4">Contact Information</h5>
+
+                        <div class="contact-info-card p-3 rounded-3 mb-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="bg-primary-subtle rounded p-2">
+                                    <i class="bi bi-envelope text-primary"></i>
+                                </div>
+                                <div>
+                                    <strong class="d-block">Email</strong>
+                                    <a href="mailto:hello@balancestack.com" class="text-decoration-none text-primary">waqaradrees29@gmail.com</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contact-info-card p-3 rounded-3 mb-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="bg-success-subtle rounded p-2">
+                                    <i class="bi bi-telephone text-success"></i>
+                                </div>
+                                <div>
+                                    <strong class="d-block">Phone</strong>
+                                    <a href="tel:+1234567890" class="text-decoration-none text-success">+923249408478</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contact-info-card p-3 rounded-3 mb-4">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="bg-warning-subtle rounded p-2">
+                                    <i class="bi bi-geo-alt text-warning"></i>
+                                </div>
+                                <div>
+                                    <strong class="d-block">Office</strong>
+                                    <span class="text-muted">Lahore<br>Pakistan</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="mt-4">
+                            <strong class="d-block mb-3">Follow Us</strong>
+                            <div class="d-flex gap-3">
+                               
+                                <a href="#" class="btn btn-outline-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                    <i class="bi bi-linkedin"></i>
+                                </a>
+                                <a href="#" class="btn btn-outline-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                    <i class="bi bi-github"></i>
+                                </a>
+                                <a href="#" class="btn btn-outline-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                    <i class="bi bi-facebook"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 fade-in">
+                <div class="card border-0 shadow-sm rounded-4 p-4 hp-surface">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-4">Send us a message</h5>
+                        <form method="post" action="{% url 'contact_submit' %}">
+                            {% csrf_token %}
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium">Full Name</label>
+                                    <input type="text" name="full_name" class="form-control form-control-lg" placeholder="John Doe" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium">Email Address</label>
+                                    <input type="email" name="email" class="form-control form-control-lg" placeholder="john@example.com" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-medium">Subject</label>
+                                    <input type="text" name="subject" class="form-control form-control-lg" placeholder="How can we help?" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-medium">Message</label>
+                                    <textarea name="message" class="form-control form-control-lg" rows="5" placeholder="Tell us more about your needs..." required></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill btn-hover-lift">
+                                        <i class="bi bi-send me-2"></i> Send Message
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 hp-cta-gradient">
+    <div class="container py-5 text-center">
+        <h2 class="display-5 fw-bold text-white mb-4">Ready to Transform Your Business?</h2>
+        <p class="lead text-white-50 mb-5 mx-auto" style="max-width: 600px;">
+            Join thousands of modern businesses that use BalanceStack to streamline their operations.
+        </p>
+        <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg fw-semibold px-5 py-3 rounded-pill shadow-lg btn-hover-lift">
+                    Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{% url 'signup' %}" class="btn btn-light btn-lg fw-semibold px-5 py-3 rounded-pill shadow-lg btn-hover-lift">
+                    Start Free Trial
+                </a>
+            {% endif %}
+            <a href="#contact" class="btn btn-outline-light btn-lg fw-semibold px-5 py-3 rounded-pill btn-hover-lift">
+                Talk to Sales
+            </a>
+        </div>
+        <p class="text-white-50 mt-4 small">14-day free trial &middot; No credit card required &middot; Cancel anytime</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+{% endblock %}

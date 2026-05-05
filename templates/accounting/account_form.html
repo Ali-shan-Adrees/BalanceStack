@@ -1,0 +1,50 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{% if object %}Edit Account{% else %}New Account{% endif %} – BalanceStack ERP{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'accounting:account_list' %}" class="text-decoration-none">Chart of Accounts</a></li>
+      <li class="breadcrumb-item active">{% if object %}Edit{% else %}Create{% endif %}</li>
+    </ol>
+  </nav>
+  <h1 class="h4 fw-bold">{% if object %}Edit Account: {{ object.name }}{% else %}Create New Account{% endif %}</h1>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm p-4" style="border-radius: 12px;">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Account Code</label>
+          {{ form.code }}
+          <div class="form-text small">Unique number used to identify the account.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Account Name</label>
+          {{ form.name }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Account Type</label>
+          {{ form.account_type }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Description</label>
+          {{ form.description }}
+        </div>
+        <div class="mb-4 d-flex align-items-center">
+          {{ form.is_active }}
+          <label class="form-check-label ms-2 small fw-bold">Account is active</label>
+        </div>
+        
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">Save Account</button>
+          <a href="{% url 'accounting:account_list' %}" class="btn btn-light px-4">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

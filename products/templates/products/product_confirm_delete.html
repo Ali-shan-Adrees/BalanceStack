@@ -1,0 +1,47 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}Delete Product - BalanceStack ERP{% endblock %}
+
+{% block topbar_title %}
+<h5 class="mb-0 fw-bold">Delete Product</h5>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-body text-center p-5">
+                <div class="mb-4">
+                    <div class="rounded-circle bg-danger-subtle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                        <i class="bi bi-trash text-danger" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold mb-2">Delete Product</h3>
+                <p class="text-muted mb-4">Are you sure you want to delete this product? This action cannot be undone.</p>
+
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="rounded mb-2" style="width: 60px; height: 60px; object-fit: cover;">
+                        {% endif %}
+                        <h6 class="fw-bold mb-1">{{ product.name }}</h6>
+                        <p class="text-muted small mb-0">{{ product.sku }}</p>
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete Product
+                        </button>
+                        <a href="{% url 'products:product_detail' product.pk %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
