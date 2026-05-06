@@ -1,11 +1,11 @@
 """
-AI Engine Services - Simplified interface using provider architecture
+AI Engine Services - Orchestrates AI responses with Groq/Ollama providers
 """
 import re
 import json
 import logging
 from django.conf import settings
-from .providers import get_provider_manager, AIProviderError
+from .ai_provider import get_ai_service, AIProviderError
 
 logger = logging.getLogger(__name__)
 
@@ -62,41 +62,41 @@ def get_ai_response(messages):
     Returns: {"content": str, "action": dict (optional), "provider": str}
     """
     try:
-        manager = get_provider_manager()
+        service = get_ai_service()
         system_prompt = get_system_prompt()
         
         logger.info(f"AI request with {len(messages)} messages")
         
-        # Call API with failover
-        content, provider_name = manager.call_with_failover(messages, system_prompt)
+        result = service.chat(messages, system_prompt)
+        
+        if "error" in result:
+            logger.error(f"AI service error: {result['error']}")
+            return {"error": result["error"], "provider": result["provider"]}
+        
+        content = result["content"]
+        provider_name = result["provider"]
         
         logger.info(f"AI response from {provider_name}: {len(content)} chars")
         
-        # Try to parse JSON action from response
-        result = {"content": content, "provider": provider_name}
+        response = {"content": content, "provider": provider_name}
         
         try:
-            # Look for JSON in response
             json_match = re.search(r'\{[\s\S]*\}', content)
             if json_match:
                 parsed = json.loads(json_match.group())
                 if parsed.get('action') == 'create_record':
-                    result['action'] = parsed
+                    response['action'] = parsed
                     logger.info(f"Detected create_record action: {parsed.get('model')}")
         except json.JSONDecodeError as e:
             logger.debug(f"JSON parse failed (not an error): {e}")
         
-        return result
+        return response
         
-    except AIProviderError as e:
-        logger.error(f"AI Provider error: {e}")
-        return {"error": str(e), "provider": "none"}
     except Exception as e:
         logger.error(f"Unexpected AI error: {e}")
         return {"error": "AI service temporarily unavailable", "provider": "none"}
 
 
-# Backward compatibility
 class GrokService:
     """Backward compatible GrokService"""
     @staticmethod
@@ -105,17 +105,15 @@ class GrokService:
     
     @staticmethod
     def get_ai_response(messages):
-        result = get_ai_response(messages)
-        return result
+        return get_ai_response(messages)
 
 
 class DeepSeekService:
-    """Backward compatible DeepSeekService"""
+    """Backward compatible DeepSeekService (now routes to Groq/Ollama)"""
     @staticmethod
     def get_erp_context():
         return get_erp_context()
     
     @staticmethod
     def get_ai_response(messages):
-        result = get_ai_response(messages)
-        return result
+        return get_ai_response(messages)

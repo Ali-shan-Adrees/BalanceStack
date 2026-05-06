@@ -199,10 +199,8 @@ LOGGING = {
 }
 
 # AI Engine Settings
-NEBULA_MODEL = os.getenv('NEBULA_MODEL', 'grok-2')
-GROK_API_KEY = os.getenv('GROK_API_KEY')
-DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY')
+GROQ_API_KEY = os.getenv('GROQ_API_KEY')
+GROQ_MODEL = os.getenv('GROQ_MODEL', 'llama3-8b-8192')
+OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'llama3')
 NEBULA_BOT_NAME = os.getenv('NEBULA_BOT_NAME', 'Nebula')
-AI_SERVICE = os.getenv('AI_SERVICE', 'deepseek')  # 'deepseek' or 'grok'
 AI_TIMEOUT = int(os.getenv('AI_TIMEOUT', '30'))
-AI_MAX_RETRIES = int(os.getenv('AI_MAX_RETRIES', '2'))

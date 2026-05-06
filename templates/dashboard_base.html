@@ -598,11 +598,9 @@
             
             if (!prompt) return;
 
-            // Add user message
             appendMessage('user', prompt);
             input.value = '';
 
-            // Add loading indicator
             const loadingId = 'loading-' + Date.now();
             const loadingDiv = document.createElement('div');
             loadingDiv.id = loadingId;
@@ -616,7 +614,7 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': '{{ csrf_token }}'
+                        'X-CSRFToken': getCookie('csrftoken')
                     },
                     body: JSON.stringify({
                         prompt: prompt,
@@ -625,18 +623,39 @@
                 });
 
                 const data = await response.json();
-                body.removeChild(loadingDiv);
+                
+                if (document.getElementById(loadingId)) {
+                    body.removeChild(document.getElementById(loadingId));
+                }
 
                 if (data.status === 'success') {
-                    appendMessage('bot', data.content);
+                    let providerLabel = data.provider === 'groq' ? ' (Groq)' : data.provider === 'ollama' ? ' (Ollama)' : '';
+                    appendMessage('bot', data.content + `\n\n— ${providerLabel}`);
                     currentConversationId = data.conversation_id;
                 } else {
                     appendMessage('bot', 'Sorry, I encountered an error: ' + data.message);
                 }
             } catch (error) {
-                body.removeChild(loadingDiv);
+                if (document.getElementById(loadingId)) {
+                    body.removeChild(document.getElementById(loadingId));
+                }
                 appendMessage('bot', 'Connection error. Please try again.');
             }
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
         }
 
         function appendMessage(role, text) {

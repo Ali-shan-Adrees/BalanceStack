@@ -10,4 +10,6 @@ urlpatterns = [
     path('insights/', views.ai_insights, name='ai_insights'),
     path('popup-chat/', views.ai_popup_chat, name='ai_popup_chat'),
     path('health/', views.ai_health_check, name='ai_health'),
+    path('api/chat/', views.ai_api_chat, name='ai_api_chat'),
+    path('api/health/', views.ai_api_health, name='ai_api_health'),
 ]
